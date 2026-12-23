@@ -57,7 +57,11 @@ interface ResultDao {
 
 /** Stores the parts of a result that are only ever read as a whole. */
 class JsonConverters {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        // What is stored must not change its meaning when a default does
+        encodeDefaults = true
+    }
 
     @TypeConverter
     fun configToJson(value: TestConfig): String = json.encodeToString(value)

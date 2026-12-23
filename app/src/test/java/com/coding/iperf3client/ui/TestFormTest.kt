@@ -34,16 +34,20 @@ class TestFormTest {
 
     @Test
     fun `only fields of the chosen protocol count`() {
-        val form = valid.copy(udpBitrateMbps = "", segmentSize = "1")
+        val form = valid.copy(udpBitrateMbps = "999999", segmentSize = "1")
 
         assertEquals(setOf(FormField.SegmentSize), form.copy(protocol = Protocol.Tcp).invalidFields)
         assertEquals(setOf(FormField.UdpBitrate), form.copy(protocol = Protocol.Udp).invalidFields)
     }
 
     @Test
-    fun `invalid field of the other protocol does not get in the way`() {
-        val config = valid.copy(udpBitrateMbps = "").toConfig()
-        assertEquals(TestConfig(host = "example.org"), config)
+    fun `udp runs at full speed unless a limit is set`() {
+        val udp = valid.copy(protocol = Protocol.Udp)
+
+        assertEquals(emptySet<FormField>(), udp.invalidFields)
+        assertEquals(TestConfig.UNLIMITED_BITRATE, udp.toConfig().udpBitrateMbps)
+        assertEquals(50, udp.copy(udpBitrateMbps = "50").toConfig().udpBitrateMbps)
+        assertEquals("", TestForm.from(udp.toConfig()).udpBitrateMbps)
     }
 
     @Test

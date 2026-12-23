@@ -24,7 +24,7 @@ data class TestConfig(
     val omitSeconds: Int = 0,
     val ipVersion: IpVersion = IpVersion.Any,
     /** Target rate of each UDP stream, where [UNLIMITED_BITRATE] sends as fast as possible. */
-    val udpBitrateMbps: Int = 10,
+    val udpBitrateMbps: Int = UNLIMITED_BITRATE,
     val windowKilobytes: Int? = null,
     /** TCP only. */
     val maxSegmentSize: Int? = null,

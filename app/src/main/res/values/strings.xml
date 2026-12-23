@@ -30,9 +30,9 @@
     <string name="seconds_value">%1$d s</string>
     <string name="minutes_value">%1$d min</string>
     <string name="advanced">Advanced</string>
-    <string name="advanced_summary">Bitrate, buffers and IP version</string>
-    <string name="udp_bitrate">Bitrate per stream</string>
-    <string name="udp_bitrate_help">0 sends as fast as possible</string>
+    <string name="advanced_summary">Buffers, warm-up and IP version</string>
+    <string name="udp_bitrate">Speed limit per stream</string>
+    <string name="udp_bitrate_help">Leave empty for full speed, where some packet loss is normal</string>
     <string name="window_size">Window size</string>
     <string name="segment_size">Maximum segment size</string>
     <string name="automatic">Automatic</string>

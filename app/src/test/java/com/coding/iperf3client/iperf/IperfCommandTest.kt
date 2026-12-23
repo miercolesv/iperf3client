@@ -50,6 +50,8 @@ class IperfCommandTest {
 
         val udp = IperfCommand.arguments(full.copy(protocol = Protocol.Udp))
         assertEquals("50M", udp.valueOf("--bitrate"))
+        // Without this option iperf3 would hold UDP back to 1 Mbit/s
+        assertEquals("0M", IperfCommand.arguments(config.copy(protocol = Protocol.Udp)).valueOf("--bitrate"))
         assertTrue("--udp" in udp)
         assertFalse("--set-mss" in udp || "--congestion" in udp)
     }

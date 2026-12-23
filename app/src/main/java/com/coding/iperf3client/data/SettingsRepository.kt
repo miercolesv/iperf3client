@@ -31,7 +31,11 @@ private val Context.settingsStore: DataStore<Preferences> by preferencesDataStor
 
 class SettingsRepository(context: Context) {
     private val store = context.settingsStore
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        // What is stored must not change its meaning when a default does
+        encodeDefaults = true
+    }
 
     val settings: Flow<Settings> = store.data.map { it.toSettings() }.distinctUntilChanged()
 

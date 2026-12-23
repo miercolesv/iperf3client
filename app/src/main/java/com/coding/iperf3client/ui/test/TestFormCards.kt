@@ -54,7 +54,7 @@ fun TestFormCards(
     onOpenServers: () -> Unit,
 ) {
     ServerCard(form, invalidFields, onEdit, onOpenServers)
-    OptionsCard(form, onEdit)
+    OptionsCard(form, invalidFields, onEdit)
     AdvancedCard(form, invalidFields, onEdit)
 }
 
@@ -128,7 +128,7 @@ fun HostAndPortFields(
 }
 
 @Composable
-private fun OptionsCard(form: TestForm, onEdit: (TestForm) -> Unit) {
+private fun OptionsCard(form: TestForm, invalidFields: Set<FormField>, onEdit: (TestForm) -> Unit) {
     GlassCard {
         ConnectedButtonGroup(
             label = stringResource(R.string.direction),
@@ -149,6 +149,17 @@ private fun OptionsCard(form: TestForm, onEdit: (TestForm) -> Unit) {
             selected = form.protocol,
             onSelect = { onEdit(form.copy(protocol = it)) },
         )
+        if (form.protocol == Protocol.Udp) {
+            NumberField(
+                value = form.udpBitrateMbps,
+                onValueChange = { onEdit(form.copy(udpBitrateMbps = it)) },
+                label = stringResource(R.string.udp_bitrate),
+                unit = "Mbit/s",
+                range = TestConfig.UNLIMITED_BITRATE..TestForm.MAX_BITRATE_MBPS,
+                isInvalid = FormField.UdpBitrate in invalidFields,
+                help = stringResource(R.string.udp_bitrate_help),
+            )
+        }
         ConnectedButtonGroup(
             label = stringResource(R.string.duration),
             options = durations.map { ButtonOption(it, durationLabel(it)) },
@@ -173,7 +184,7 @@ private fun durationLabel(seconds: Int): String =
 private fun AdvancedCard(form: TestForm, invalidFields: Set<FormField>, onEdit: (TestForm) -> Unit) {
     var isExpanded by rememberSaveable { mutableStateOf(false) }
     // An error the user cannot see would leave them guessing
-    val hasHiddenError = invalidFields.any { it != FormField.Host && it != FormField.Port }
+    val hasHiddenError = invalidFields.any { it == FormField.Window || it == FormField.SegmentSize }
     val isOpen = isExpanded || hasHiddenError
     val arrowRotation by animateFloatAsState(
         if (isOpen) 180f else 0f,
@@ -214,17 +225,6 @@ private fun AdvancedCard(form: TestForm, invalidFields: Set<FormField>, onEdit: 
 
 @Composable
 private fun AdvancedOptions(form: TestForm, invalidFields: Set<FormField>, onEdit: (TestForm) -> Unit) {
-    if (form.protocol == Protocol.Udp) {
-        NumberField(
-            value = form.udpBitrateMbps,
-            onValueChange = { onEdit(form.copy(udpBitrateMbps = it)) },
-            label = stringResource(R.string.udp_bitrate),
-            unit = "Mbit/s",
-            range = TestConfig.UNLIMITED_BITRATE..TestForm.MAX_BITRATE_MBPS,
-            isInvalid = FormField.UdpBitrate in invalidFields,
-            help = stringResource(R.string.udp_bitrate_help),
-        )
-    }
     NumberField(
         value = form.windowKilobytes,
         onValueChange = { onEdit(form.copy(windowKilobytes = it)) },

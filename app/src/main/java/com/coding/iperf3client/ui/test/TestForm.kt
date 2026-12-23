@@ -17,7 +17,8 @@ data class TestForm(
     val streams: Int = 1,
     val omitSeconds: Int = 0,
     val ipVersion: IpVersion = IpVersion.Any,
-    val udpBitrateMbps: String = "10",
+    /** Blank for no limit. */
+    val udpBitrateMbps: String = "",
     val windowKilobytes: String = "",
     val segmentSize: String = "",
     val congestionControl: String? = null,
@@ -33,7 +34,7 @@ data class TestForm(
                     if (!segmentSize.isBlankOrIn(MIN_SEGMENT_SIZE..TestConfig.MAX_SEGMENT_SIZE)) add(FormField.SegmentSize)
 
                 Protocol.Udp ->
-                    if (!udpBitrateMbps.isIn(TestConfig.UNLIMITED_BITRATE..MAX_BITRATE_MBPS)) add(FormField.UdpBitrate)
+                    if (!udpBitrateMbps.isBlankOrIn(TestConfig.UNLIMITED_BITRATE..MAX_BITRATE_MBPS)) add(FormField.UdpBitrate)
             }
         }
 
@@ -48,7 +49,7 @@ data class TestForm(
             streams = streams,
             omitSeconds = omitSeconds,
             ipVersion = ipVersion,
-            udpBitrateMbps = udpBitrateMbps.toIntOrNull() ?: defaults.udpBitrateMbps,
+            udpBitrateMbps = udpBitrateMbps.toIntOrNull() ?: TestConfig.UNLIMITED_BITRATE,
             windowKilobytes = windowKilobytes.toIntOrNull(),
             maxSegmentSize = segmentSize.toIntOrNull(),
             congestionControl = congestionControl,
@@ -69,7 +70,7 @@ data class TestForm(
             streams = config.streams,
             omitSeconds = config.omitSeconds,
             ipVersion = config.ipVersion,
-            udpBitrateMbps = config.udpBitrateMbps.toString(),
+            udpBitrateMbps = config.udpBitrateMbps.takeIf { it != TestConfig.UNLIMITED_BITRATE }?.toString().orEmpty(),
             windowKilobytes = config.windowKilobytes?.toString().orEmpty(),
             segmentSize = config.maxSegmentSize?.toString().orEmpty(),
             congestionControl = config.congestionControl,
