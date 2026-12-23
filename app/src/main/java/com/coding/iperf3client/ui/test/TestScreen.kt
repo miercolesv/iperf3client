@@ -331,6 +331,7 @@ private fun RunningGauge(state: SessionState.Active, samples: List<IntervalSampl
         progress = (elapsed / state.config.durationSeconds).toFloat(),
         speedUnit = speedUnit,
         status = statusText(state, elapsed),
+        isMeasuring = state.phase == SessionState.Phase.Running,
         diameter = diameter,
     )
 }
