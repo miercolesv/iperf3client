@@ -8,6 +8,7 @@ import com.coding.iperf3client.iperf.ProcessIperfRunner
 import com.coding.iperf3client.iperf.TestSession
 import com.coding.iperf3client.network.AppNetworkAccess
 import com.coding.iperf3client.network.LocalNetworkAccess
+import com.coding.iperf3client.network.ServerFinder
 import kotlinx.coroutines.MainScope
 
 class Iperf3App : Application() {
@@ -23,5 +24,6 @@ class AppContainer(context: Context) {
     val settings = SettingsRepository(context)
     val appNetworkAccess = AppNetworkAccess(context)
     val localNetworkAccess = LocalNetworkAccess(context)
+    val serverFinder = ServerFinder(context)
     val session = TestSession(ProcessIperfRunner(context), results, MainScope())
 }

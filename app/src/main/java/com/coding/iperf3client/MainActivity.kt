@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
                     container.localNetworkAccess,
                 )
             }
-            initializer { ServersViewModel(container.servers) }
+            initializer { ServersViewModel(container.servers, container.serverFinder, container.localNetworkAccess) }
             initializer { HistoryViewModel(container.results) }
             initializer { SettingsViewModel(container.settings) }
         }

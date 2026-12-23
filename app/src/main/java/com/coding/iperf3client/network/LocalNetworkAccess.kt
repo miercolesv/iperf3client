@@ -22,7 +22,7 @@ class LocalNetworkAccess(private val context: Context) {
     suspend fun needsPermission(host: String): Boolean = !isGranted() && isLocalHost(host)
 
     @SuppressLint("InlinedApi")
-    private fun isGranted(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN ||
+    fun isGranted(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN ||
         context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
 
     private suspend fun isLocalHost(host: String): Boolean = withContext(Dispatchers.IO) {

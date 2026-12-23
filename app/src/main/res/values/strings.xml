@@ -100,6 +100,19 @@
     <string name="server_name">Name</string>
     <string name="server_name_help">Optional</string>
     <string name="no_servers">Save the servers you use often to pick them from here.</string>
+    <string name="local_servers">On your network</string>
+    <string name="search_local">Search the network</string>
+    <string name="search_local_help">Search for iperf3 servers on your Wi-Fi.</string>
+    <string name="searching">Searching…</string>
+    <string name="search_nothing">No servers found on port 5201.</string>
+    <string name="search_no_network">Connect to Wi-Fi to search.</string>
+    <string name="search_no_permission">Allow “Nearby devices” for this app to search.</string>
+    <plurals name="servers_found">
+        <item quantity="one">%1$d server found</item>
+        <item quantity="other">%1$d servers found</item>
+    </plurals>
+    <string name="router">Router</string>
+    <string name="iperf_server">iperf3 server</string>
     <string name="public_servers">Public servers</string>
     <string name="public_servers_help">Shared with everyone. If one is busy, pick it again to try another port.</string>
     <string name="favorite">Favourite</string>

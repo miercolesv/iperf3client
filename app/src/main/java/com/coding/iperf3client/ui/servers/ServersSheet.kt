@@ -1,8 +1,11 @@
 package com.coding.iperf3client.ui.servers
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -16,10 +19,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -29,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,8 +42,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -47,12 +56,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coding.iperf3client.R
 import com.coding.iperf3client.data.PublicServer
 import com.coding.iperf3client.data.SavedServer
+import com.coding.iperf3client.iperf.TestConfig
+import com.coding.iperf3client.network.FoundServer
+import com.coding.iperf3client.network.LocalNetworkAccess
 import com.coding.iperf3client.ui.test.FormField
 import com.coding.iperf3client.ui.test.HostAndPortFields
 import com.coding.iperf3client.ui.test.TestForm
 import com.coding.iperf3client.ui.theme.Dimens
 
-/** The saved servers, to pick one from or to edit, and public ones for a start. */
+/** The saved servers, to pick one from or to edit, along with those nearby and public ones. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServersSheet(
@@ -88,6 +100,10 @@ fun ServersSheet(
                         onToggleFavorite = { viewModel.save(it.copy(isFavorite = !it.isFavorite)) },
                         onAdd = { edited = draft },
                     )
+                    FoundServerList(viewModel, onPick = {
+                        viewModel.stopSearch()
+                        onPick(it.host, TestConfig.DEFAULT_PORT)
+                    })
                     PublicServerList(onPick = { onPick(it.host, it.ports.random()) })
                 } else {
                     ServerEditor(
@@ -141,6 +157,68 @@ private fun ServerList(
         Spacer(Modifier.size(Dimens.SpaceSmall))
         Text(stringResource(R.string.add_server))
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FoundServerList(viewModel: ServersViewModel, onPick: (FoundServer) -> Unit) {
+    val search by viewModel.search.collectAsStateWithLifecycle()
+    val permission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+        viewModel::onPermissionResult,
+    )
+    LaunchedEffect(viewModel) { viewModel.searchFirstTime() }
+
+    Row(Modifier.padding(top = Dimens.SpaceMedium), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.local_servers),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLargeEmphasized,
+            )
+            Text(
+                text = search.message(),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Box(Modifier.size(Dimens.MinTouchTarget), contentAlignment = Alignment.Center) {
+            if (search.status == ServerSearch.Status.Searching) {
+                LoadingIndicator()
+            } else {
+                IconButton(
+                    onClick = {
+                        if (viewModel.canSearch) viewModel.startSearch() else permission.launch(LocalNetworkAccess.PERMISSION)
+                    }
+                ) {
+                    Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search_local))
+                }
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        search.servers.forEachIndexed { index, server ->
+            Surface(shape = listItemShape(index, search.servers.size), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                val name = server.name ?: if (server.isRouter) stringResource(R.string.router) else null
+                ServerLabel(
+                    title = name ?: server.host,
+                    details = if (name == null) stringResource(R.string.iperf_server) else server.host,
+                    modifier = Modifier.fillMaxWidth().clickable { onPick(server) }.padding(end = Dimens.SpaceLarge),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServerSearch.message(): String = when (status) {
+    ServerSearch.Status.NotStarted -> stringResource(R.string.search_local_help)
+    ServerSearch.Status.Searching -> stringResource(R.string.searching)
+    ServerSearch.Status.NoNetwork -> stringResource(R.string.search_no_network)
+    ServerSearch.Status.PermissionDenied -> stringResource(R.string.search_no_permission)
+    ServerSearch.Status.Finished ->
+        if (servers.isEmpty()) stringResource(R.string.search_nothing) else pluralStringResource(R.plurals.servers_found, servers.size, servers.size)
 }
 
 @Composable
