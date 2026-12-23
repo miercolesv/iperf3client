@@ -57,8 +57,6 @@ import com.coding.iperf3client.ui.theme.directionColors
 import com.coding.iperf3client.ui.theme.tabularNumbers
 import kotlin.math.abs
 
-/** A little longer than the half second between two reports, so that a late one does not cause a halt. */
-private const val GLIDE_MILLIS = 650
 private val CurveDetail = 2.dp
 private val WaveLength = 44.dp
 private val WaveHeight = 5.dp

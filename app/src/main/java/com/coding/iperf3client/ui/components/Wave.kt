@@ -19,6 +19,12 @@ import kotlin.math.min
 import kotlin.math.sign
 import kotlin.math.sin
 
+/**
+ * How long to take from one report of a running test to the next. A little more than the half
+ * second between them, so that a late one does not cause a halt.
+ */
+internal const val GLIDE_MILLIS = 650
+
 private const val MILLIS_PER_WAVE = 2000
 private const val FULL_TURN = (2 * PI).toFloat()
 
