@@ -12,7 +12,7 @@ Measures network speed against any iperf3 server, with a modern Material 3 Expre
 
 ## Features
 
-- TCP and UDP tests: download, upload or both at once, with up to 16 parallel streams
+- TCP and UDP tests: download, upload or one after the other, with up to 16 parallel streams
 - Live speed gauge and chart
 - Peak, transferred data, retransmits, jitter and packet loss
 - Test history and saved servers

@@ -25,7 +25,7 @@ import com.coding.iperf3client.ui.format.formatSpeed
 import com.coding.iperf3client.ui.theme.Dimens
 import com.coding.iperf3client.ui.theme.tabularNumbers
 
-/** One of the speeds a [SpeedGauge] shows. */
+/** The speed a [SpeedGauge] shows. */
 data class GaugeReading(
     val label: String,
     @param:DrawableRes val icon: Int,
@@ -36,7 +36,7 @@ data class GaugeReading(
 /** The speed right now, inside a ring that closes as the test nears its end. */
 @Composable
 fun SpeedGauge(
-    readings: List<GaugeReading>,
+    reading: GaugeReading,
     progress: Float,
     speedUnit: SpeedUnit,
     status: String,
@@ -49,7 +49,7 @@ fun SpeedGauge(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSmall),
         ) {
-            readings.forEach { Reading(it, speedUnit, large = readings.size == 1) }
+            Reading(reading, speedUnit)
             Text(
                 text = status,
                 style = MaterialTheme.typography.labelLarge.tabularNumbers(),
@@ -60,7 +60,7 @@ fun SpeedGauge(
 }
 
 @Composable
-private fun Reading(reading: GaugeReading, speedUnit: SpeedUnit, large: Boolean) {
+private fun Reading(reading: GaugeReading, speedUnit: SpeedUnit) {
     // Glides between the reports, which only come in twice a second
     val speed by animateFloatAsState(
         reading.bitsPerSecond.toFloat(),
@@ -75,7 +75,7 @@ private fun Reading(reading: GaugeReading, speedUnit: SpeedUnit, large: Boolean)
     ) {
         Text(
             text = measurement.value,
-            style = (if (large) typography.displayLargeEmphasized else typography.displaySmallEmphasized).tabularNumbers(),
+            style = typography.displayLargeEmphasized.tabularNumbers(),
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceExtraSmall),

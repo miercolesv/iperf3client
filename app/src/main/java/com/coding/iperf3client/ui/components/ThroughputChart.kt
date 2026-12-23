@@ -202,13 +202,14 @@ private fun ChartHeader(series: List<Series>, touched: IntervalSample?, speedUni
     }
 }
 
-/** The line through these points as far as [x], ending in between two of them if need be. */
+/** The line through these points as far as [x], ending in between two of them if need be. Empty before the first. */
 private fun List<Offset>.upTo(x: Float): List<Offset> {
-    val next = indexOfFirst { it.x > x }
+    // Half a pixel of tolerance, as rounding could hide a point that has just been reached
+    val next = indexOfFirst { it.x > x + 0.5f }
     if (next < 0) return this
-    if (next == 0) return take(1)
+    if (next == 0) return emptyList()
     val from = this[next - 1]
-    return take(next) + lerp(from, this[next], (x - from.x) / (this[next].x - from.x))
+    return take(next) + lerp(from, this[next], ((x - from.x) / (this[next].x - from.x)).coerceIn(0f, 1f))
 }
 
 private fun DrawScope.drawSeries(points: List<Offset>, color: Color, plot: Size, surface: Color, wave: Wave? = null) {

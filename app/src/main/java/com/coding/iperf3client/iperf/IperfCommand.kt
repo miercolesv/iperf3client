@@ -1,6 +1,6 @@
 package com.coding.iperf3client.iperf
 
-/** Translates a [TestConfig] into the arguments of the iperf3 command line. */
+/** Translates one of the [TestConfig.turns] of a test into the arguments of the iperf3 command line. */
 object IperfCommand {
     private const val REPORT_INTERVAL_SECONDS = "0.5"
     private const val CONNECT_TIMEOUT_MS = "5000"
@@ -19,10 +19,10 @@ object IperfCommand {
         when (config.direction) {
             Direction.Download -> add("--reverse")
             Direction.Upload -> Unit
-            Direction.Bidirectional -> add("--bidir")
+            Direction.Bidirectional -> throw IllegalArgumentException("Takes a turn for each direction")
         }
         // iperf3 rejects this option when the client only sends
-        if (config.direction != Direction.Upload) option("--rcv-timeout", STALL_TIMEOUT_MS)
+        if (config.direction == Direction.Download) option("--rcv-timeout", STALL_TIMEOUT_MS)
 
         when (config.ipVersion) {
             IpVersion.Any -> Unit

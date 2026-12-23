@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class Protocol { Tcp, Udp }
 
-/** Which way the data flows, seen from this device. */
+/** Which way the data flows, seen from this device. Bidirectional tests one way after the other. */
 @Serializable
 enum class Direction { Download, Upload, Bidirectional }
 
@@ -19,6 +19,7 @@ data class TestConfig(
     val port: Int = DEFAULT_PORT,
     val protocol: Protocol = Protocol.Tcp,
     val direction: Direction = Direction.Download,
+    /** For each direction that is tested. */
     val durationSeconds: Int = 10,
     val streams: Int = 1,
     val omitSeconds: Int = 0,
@@ -31,6 +32,15 @@ data class TestConfig(
     /** TCP only. */
     val congestionControl: String? = null,
 ) {
+    /** The runs of iperf3 this takes. Both directions at once would only fight over the same connection. */
+    val turns: List<TestConfig>
+        get() = when (direction) {
+            Direction.Download, Direction.Upload -> listOf(this)
+            Direction.Bidirectional -> listOf(copy(direction = Direction.Download), copy(direction = Direction.Upload))
+        }
+
+    val totalSeconds: Int get() = durationSeconds * turns.size
+
     companion object {
         const val DEFAULT_PORT = 5201
         const val UNLIMITED_BITRATE = 0

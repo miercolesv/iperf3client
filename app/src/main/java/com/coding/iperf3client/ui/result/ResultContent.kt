@@ -124,12 +124,12 @@ private fun Rate.stats(peak: Double?, protocol: Protocol, speedUnit: SpeedUnit):
     }
 }
 
-/** The setup of a test on one line, such as "TCP · 4 streams · 10 s". */
+/** The setup of a test on one line, such as "TCP · 4 streams · 10 s each way". */
 @Composable
 fun TestConfig.description(): String = listOf(
     protocol.label(),
     pluralStringResource(R.plurals.streams, streams, streams),
-    stringResource(R.string.seconds_value, durationSeconds),
+    stringResource(if (turns.size > 1) R.string.seconds_each_way else R.string.seconds_value, durationSeconds),
 ).joinToString(" · ")
 
 /** The setup of the test behind this result, which also tells when it did not run in full. */

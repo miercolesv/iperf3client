@@ -26,17 +26,15 @@ class IperfCommandTest {
     fun `direction picks the matching flag`() {
         val download = IperfCommand.arguments(config.copy(direction = Direction.Download))
         val upload = IperfCommand.arguments(config.copy(direction = Direction.Upload))
-        val both = IperfCommand.arguments(config.copy(direction = Direction.Bidirectional))
 
-        assertTrue("--reverse" in download && "--bidir" !in download)
-        assertTrue("--reverse" !in upload && "--bidir" !in upload)
-        assertTrue("--bidir" in both && "--reverse" !in both)
+        assertTrue("--reverse" in download)
+        assertFalse("--reverse" in upload)
     }
 
     @Test
     fun `receive timeout is left out of uploads, where iperf3 rejects it`() {
         assertFalse("--rcv-timeout" in IperfCommand.arguments(config.copy(direction = Direction.Upload)))
-        assertTrue("--rcv-timeout" in IperfCommand.arguments(config.copy(direction = Direction.Bidirectional)))
+        assertTrue("--rcv-timeout" in IperfCommand.arguments(config.copy(direction = Direction.Download)))
     }
 
     @Test

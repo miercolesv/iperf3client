@@ -133,6 +133,68 @@ class TestSessionTest {
         assertEquals(SessionState.Failed(config, IperfError.Other("read failed")), session.state.value)
     }
 
+    private val both = config.copy(direction = Direction.Bidirectional)
+    private val uploadSample = IntervalSample(0.0, 1.0, upload = Rate(4e6, 500_000))
+    private val uploadSummary = TestSummary(upload = Rate(4e6, 500_000))
+
+    @Test
+    fun `both directions are tested one after the other`() = runTest {
+        val upload = FakeTest()
+        val started = mutableListOf<Direction>()
+        val session = session {
+            started += it.direction
+            if (it.direction == Direction.Download) test else upload
+        }
+        session.start(both)
+        test.send(IperfEvent.Started, IperfEvent.Interval(sample))
+        runCurrent()
+        assertEquals(listOf(Direction.Download), started)
+
+        test.send(IperfEvent.Finished(summary))
+        test.end()
+        advanceTimeBy(1.seconds)
+        assertEquals(listOf(Direction.Download, Direction.Upload), started)
+        assertEquals(Direction.Upload, (session.state.value as SessionState.Active).turn)
+
+        upload.send(IperfEvent.Started, IperfEvent.Interval(uploadSample), IperfEvent.Finished(uploadSummary))
+        upload.end()
+        runCurrent()
+        val result = (session.state.value as SessionState.Completed).result
+        assertEquals(TestSummary(summary.download, uploadSummary.upload), result.summary)
+        assertEquals(listOf(sample, uploadSample.copy(startSeconds = 1.0, endSeconds = 2.0)), result.samples)
+    }
+
+    @Test
+    fun `stopping the first direction skips the second`() = runTest {
+        var runs = 0
+        val session = session { runs++; test }
+        session.start(both)
+        test.send(IperfEvent.Started, IperfEvent.Interval(sample))
+        runCurrent()
+        session.stop()
+        test.send(IperfEvent.Finished(summary))
+        test.end()
+        advanceTimeBy(5.seconds)
+
+        assertEquals(1, runs)
+        assertEquals(summary, (session.state.value as SessionState.Completed).result.summary)
+    }
+
+    @Test
+    fun `stopping between the directions keeps the first`() = runTest {
+        var runs = 0
+        val session = session { runs++; test }
+        session.start(both)
+        test.send(IperfEvent.Started, IperfEvent.Interval(sample), IperfEvent.Finished(summary))
+        test.end()
+        runCurrent()
+        session.stop()
+        advanceTimeBy(5.seconds)
+
+        assertEquals(1, runs)
+        assertTrue((session.state.value as SessionState.Completed).result.stoppedEarly)
+    }
+
     private class FakeTest : IperfTest {
         private val channel = Channel<IperfEvent>(Channel.UNLIMITED)
         var stopped = false

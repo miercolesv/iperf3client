@@ -39,16 +39,6 @@ class IperfEventParserTest {
     }
 
     @Test
-    fun `tcp in both directions`() {
-        val events = events("tcp_bidir")
-
-        assertEquals(3160145920, events.samples.first().upload!!.bytes)
-        assertEquals(3151888384, events.samples.first().download!!.bytes)
-        assertEquals(6435241984, events.summary!!.upload!!.bytes)
-        assertEquals(6428688384, events.summary!!.download!!.bytes)
-    }
-
-    @Test
     fun `udp upload reports what the server received`() {
         val upload = events("udp_upload").summary!!.upload!!
 
@@ -64,14 +54,6 @@ class IperfEventParserTest {
         assertTrue(events.samples.all { it.download?.jitterMs != null })
         assertNotNull(events.summary!!.download!!.jitterMs)
         assertNull(events.summary!!.upload)
-    }
-
-    @Test
-    fun `udp in both directions`() {
-        val summary = events("udp_bidir").summary!!
-
-        assertEquals(0.0267, summary.upload!!.jitterMs!!, 0.0001)
-        assertEquals(0.0184, summary.download!!.jitterMs!!, 0.0001)
     }
 
     @Test

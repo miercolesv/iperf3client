@@ -28,6 +28,7 @@
     <string name="duration">Duration</string>
     <string name="parallel_streams">Parallel streams</string>
     <string name="seconds_value">%1$d s</string>
+    <string name="seconds_each_way">%1$d s each way</string>
     <string name="minutes_value">%1$d min</string>
     <string name="advanced">Advanced</string>
     <string name="advanced_summary">Buffers, warm-up and IP version</string>

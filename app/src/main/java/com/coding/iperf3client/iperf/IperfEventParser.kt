@@ -59,22 +59,16 @@ object IperfEventParser {
     }
 
     @Serializable
-    private class IntervalData(
-        val sum: Sum,
-        @SerialName("sum_bidir_reverse") val reverse: Sum? = null,
-    ) {
-        fun toEvent(): IperfEvent {
-            val sums = listOfNotNull(sum, reverse)
-            return IperfEvent.Interval(
-                IntervalSample(
-                    startSeconds = sum.start,
-                    endSeconds = sum.end,
-                    download = sums.firstOrNull { !it.sender }?.toRate(),
-                    upload = sums.firstOrNull { it.sender }?.toRate(),
-                    omitted = sum.omitted,
-                )
+    private class IntervalData(val sum: Sum) {
+        fun toEvent() = IperfEvent.Interval(
+            IntervalSample(
+                startSeconds = sum.start,
+                endSeconds = sum.end,
+                download = if (sum.sender) null else sum.toRate(),
+                upload = if (sum.sender) sum.toRate() else null,
+                omitted = sum.omitted,
             )
-        }
+        )
     }
 
     @Serializable
@@ -82,19 +76,12 @@ object IperfEventParser {
         val streams: List<StreamEnd> = emptyList(),
         @SerialName("sum_sent") val sent: Sum? = null,
         @SerialName("sum_received") val received: Sum? = null,
-        @SerialName("sum_sent_bidir_reverse") val sentReverse: Sum? = null,
-        @SerialName("sum_received_bidir_reverse") val receivedReverse: Sum? = null,
     ) {
         fun toSummary(): TestSummary? {
-            val main = combine(sent, received)
-            val reverse = combine(sentReverse, receivedReverse)
             // The sums are inconsistent about which side they describe, the streams are not
-            val mainIsUpload = streams.firstOrNull()?.sender ?: return null
-            return when {
-                main == null && reverse == null -> null
-                mainIsUpload -> TestSummary(download = reverse, upload = main)
-                else -> TestSummary(download = main, upload = reverse)
-            }
+            val isUpload = streams.firstOrNull()?.sender ?: return null
+            val rate = combine() ?: return null
+            return if (isUpload) TestSummary(upload = rate) else TestSummary(download = rate)
         }
 
         /**
@@ -102,7 +89,7 @@ object IperfEventParser {
          * A test stopped halfway never learns the other side's figures and reports them as zero,
          * in which case this device's own have to do.
          */
-        private fun combine(sent: Sum?, received: Sum?): Rate? = when {
+        private fun combine(): Rate? = when {
             received != null && received.bytes > 0 ->
                 received.toRate().copy(retransmits = sent?.retransmits)
 

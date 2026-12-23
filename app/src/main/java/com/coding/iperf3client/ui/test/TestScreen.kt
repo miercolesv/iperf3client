@@ -61,6 +61,7 @@ import com.coding.iperf3client.data.SpeedUnit
 import com.coding.iperf3client.iperf.Direction
 import com.coding.iperf3client.iperf.IntervalSample
 import com.coding.iperf3client.iperf.IperfError
+import com.coding.iperf3client.iperf.Rate
 import com.coding.iperf3client.iperf.SessionState
 import com.coding.iperf3client.iperf.TestConfig
 import com.coding.iperf3client.network.LocalNetworkAccess
@@ -74,6 +75,7 @@ import com.coding.iperf3client.ui.components.ThroughputChart
 import com.coding.iperf3client.ui.components.contentColumn
 import com.coding.iperf3client.ui.components.edgeFade
 import com.coding.iperf3client.ui.components.isWindowShort
+import com.coding.iperf3client.ui.format.Measurement
 import com.coding.iperf3client.ui.format.formatBytes
 import com.coding.iperf3client.ui.format.formatSpeed
 import com.coding.iperf3client.ui.result.ResultContent
@@ -327,8 +329,8 @@ private fun RunningHeader(config: TestConfig) {
 private fun RunningGauge(state: SessionState.Active, samples: List<IntervalSample>, speedUnit: SpeedUnit, diameter: Dp) {
     val elapsed = samples.lastOrNull()?.endSeconds ?: 0.0
     SpeedGauge(
-        readings = gaugeReadings(state.config.direction, state.samples.lastOrNull()),
-        progress = (elapsed / state.config.durationSeconds).toFloat(),
+        reading = gaugeReading(state.turn, state.samples.lastOrNull()),
+        progress = (elapsed / state.config.totalSeconds).toFloat(),
         speedUnit = speedUnit,
         status = statusText(state, elapsed),
         diameter = diameter,
@@ -341,48 +343,68 @@ private fun RunningChart(state: SessionState.Active, samples: List<IntervalSampl
         GlassCard {
             ThroughputChart(
                 samples = samples,
-                durationSeconds = state.config.durationSeconds.toDouble(),
+                durationSeconds = state.config.totalSeconds.toDouble(),
                 speedUnit = speedUnit,
-                isWaving = state.phase == SessionState.Phase.Running,
+                // Rests between two turns, until the next one has something to show
+                isWaving = state.phase == SessionState.Phase.Running && samples.last().rate(state.turn) != null,
             )
-            StatGrid(runningStats(samples, speedUnit))
+            StatGrid(runningStats(state.config, samples, speedUnit))
         }
     }
 }
 
 @Composable
-private fun gaugeReadings(direction: Direction, latest: IntervalSample?): List<GaugeReading> = buildList {
+private fun gaugeReading(direction: Direction, latest: IntervalSample?): GaugeReading {
     val colors = MaterialTheme.directionColors
-    if (direction != Direction.Upload) {
-        val speed = latest?.download?.bitsPerSecond ?: 0.0
-        add(GaugeReading(stringResource(R.string.download), R.drawable.ic_download, colors.download, speed))
-    }
-    if (direction != Direction.Download) {
-        val speed = latest?.upload?.bitsPerSecond ?: 0.0
-        add(GaugeReading(stringResource(R.string.upload), R.drawable.ic_upload, colors.upload, speed))
+    val speed = latest?.rate(direction)?.bitsPerSecond ?: 0.0
+    return if (direction == Direction.Upload) {
+        GaugeReading(stringResource(R.string.upload), R.drawable.ic_upload, colors.upload, speed)
+    } else {
+        GaugeReading(stringResource(R.string.download), R.drawable.ic_download, colors.download, speed)
     }
 }
+
+private fun IntervalSample.rate(direction: Direction): Rate? = if (direction == Direction.Upload) upload else download
+
+/** Every turn starts with a warm-up of its own, if there is one at all. */
+private val SessionState.Active.isWarmingUp: Boolean
+    get() = config.omitSeconds > 0 && samples.lastOrNull { it.rate(turn) != null }?.omitted != false
 
 @Composable
 private fun statusText(state: SessionState.Active, elapsed: Double): String = when {
     state.phase == SessionState.Phase.Stopping -> stringResource(R.string.stopping)
     state.phase == SessionState.Phase.Connecting -> stringResource(R.string.connecting)
-    state.samples.lastOrNull()?.omitted ?: (state.config.omitSeconds > 0) -> stringResource(R.string.warming_up)
+    state.isWarmingUp -> stringResource(R.string.warming_up)
     else -> {
-        val left = ceil(state.config.durationSeconds - elapsed).toInt()
+        val left = ceil(state.config.totalSeconds - elapsed).toInt()
         if (left > 0) stringResource(R.string.time_left, left) else stringResource(R.string.finishing)
     }
 }
 
-/** Average speed and amount of data so far, of both directions together. */
+/** The average so far, for each direction if there are two. */
 @Composable
-private fun runningStats(samples: List<IntervalSample>, speedUnit: SpeedUnit): List<Stat> {
-    val bytes = samples.sumOf { (it.download?.bytes ?: 0) + (it.upload?.bytes ?: 0) }
-    val seconds = samples.last().endSeconds - samples.first().startSeconds
+private fun runningStats(config: TestConfig, samples: List<IntervalSample>, speedUnit: SpeedUnit): List<Stat> {
+    if (config.direction == Direction.Bidirectional) {
+        val none = Measurement("–", "")
+        val download = samples.averageOf(IntervalSample::download)?.let { formatSpeed(it, speedUnit) }
+        val upload = samples.averageOf(IntervalSample::upload)?.let { formatSpeed(it, speedUnit) }
+        return listOf(
+            Stat(stringResource(R.string.average_of, stringResource(R.string.download)), download ?: none),
+            Stat(stringResource(R.string.average_of, stringResource(R.string.upload)), upload ?: none),
+        )
+    }
+    val rateOf: (IntervalSample) -> Rate? = { it.rate(config.direction) }
     return listOf(
-        Stat(stringResource(R.string.average), formatSpeed(if (seconds > 0) bytes * 8 / seconds else 0.0, speedUnit)),
-        Stat(stringResource(R.string.transferred), formatBytes(bytes)),
+        Stat(stringResource(R.string.average), formatSpeed(samples.averageOf(rateOf) ?: 0.0, speedUnit)),
+        Stat(stringResource(R.string.transferred), formatBytes(samples.sumOf { rateOf(it)?.bytes ?: 0 })),
     )
+}
+
+/** In bits per second, or null when none of these samples are about this direction. */
+private fun List<IntervalSample>.averageOf(rateOf: (IntervalSample) -> Rate?): Double? {
+    val measured = filter { rateOf(it) != null }
+    val seconds = measured.sumOf { it.endSeconds - it.startSeconds }
+    return if (seconds > 0) measured.sumOf { rateOf(it)?.bytes ?: 0 } * 8 / seconds else null
 }
 
 @Composable
