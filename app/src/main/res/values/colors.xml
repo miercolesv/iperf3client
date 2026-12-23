@@ -1,0 +1,4 @@
+<resources>
+    <!-- Shown while the app starts, the same as the background of its theme -->
+    <color name="window_background">#F8F9FF</color>
+</resources>

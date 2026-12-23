@@ -1,0 +1,135 @@
+<resources>
+    <string name="app_name">iperf3 client</string>
+
+    <!-- Navigation -->
+    <string name="tab_test">Test</string>
+    <string name="tab_history">History</string>
+    <string name="tab_settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Test setup -->
+    <string name="test_title">Speed test</string>
+    <string name="server">Server</string>
+    <string name="server_placeholder">Address or name</string>
+    <string name="server_error">Enter an address without spaces</string>
+    <string name="port">Port</string>
+    <string name="saved_servers">Saved servers</string>
+    <string name="protocol">Protocol</string>
+    <string name="tcp">TCP</string>
+    <string name="udp">UDP</string>
+    <string name="direction">Direction</string>
+    <string name="download">Download</string>
+    <string name="upload">Upload</string>
+    <string name="both_directions">Both</string>
+    <string name="duration">Duration</string>
+    <string name="parallel_streams">Parallel streams</string>
+    <string name="seconds_value">%1$d s</string>
+    <string name="minutes_value">%1$d min</string>
+    <string name="advanced">Advanced</string>
+    <string name="advanced_summary">Bitrate, buffers and IP version</string>
+    <string name="udp_bitrate">Bitrate per stream</string>
+    <string name="udp_bitrate_help">0 sends as fast as possible</string>
+    <string name="window_size">Window size</string>
+    <string name="segment_size">Maximum segment size</string>
+    <string name="automatic">Automatic</string>
+    <string name="range_error">From %1$s to %2$s</string>
+    <string name="warm_up">Warm-up left out of the result</string>
+    <string name="none">None</string>
+    <string name="ip_version">IP version</string>
+    <string name="any">Any</string>
+    <string name="ipv4">IPv4</string>
+    <string name="ipv6">IPv6</string>
+    <string name="congestion_control">Congestion control</string>
+    <string name="system_default">Default</string>
+    <string name="start_test">Start test</string>
+    <string name="stop_test">Stop</string>
+    <string name="run_again">Run again</string>
+    <string name="new_test">New test</string>
+
+    <!-- Running test -->
+    <string name="connecting">Connecting…</string>
+    <string name="warming_up">Warming up…</string>
+    <string name="stopping">Stopping…</string>
+    <string name="time_left">%1$d s left</string>
+    <string name="finishing">Finishing…</string>
+
+    <!-- Results -->
+    <string name="result_title">Result</string>
+    <string name="stopped_early">Stopped\u00A0early</string>
+    <string name="average_of">%1$s, average</string>
+    <string name="average">Average</string>
+    <string name="peak">Peak</string>
+    <string name="transferred">Transferred</string>
+    <string name="retransmits">Retransmits</string>
+    <string name="jitter">Jitter</string>
+    <string name="packet_loss">Packet loss</string>
+    <string name="speed_over_time">Speed over time</string>
+    <string name="chart_description">Chart of the speed over time, peaking at %1$s</string>
+    <string name="time_range">%1$s–%2$s s</string>
+    <string name="intervals">Intervals</string>
+    <string name="time">Time</string>
+    <plurals name="streams">
+        <item quantity="one">%1$d stream</item>
+        <item quantity="other">%1$d streams</item>
+    </plurals>
+
+    <!-- Errors -->
+    <string name="error_title">The test did not work</string>
+    <string name="error_server_busy">The server is running a test for someone else. Try again in a moment.</string>
+    <string name="error_connection_refused">Nothing answers on this port. Check that iperf3 is running on the server and that the port is right.</string>
+    <string name="error_unknown_host">There is no server by this name. Check the address and your connection.</string>
+    <string name="error_timed_out">The server did not answer. It may be offline, or a firewall may be in the way.</string>
+    <string name="error_network_unreachable">The server cannot be reached from this network.</string>
+    <string name="error_connection_lost">The connection was lost before the test ended.</string>
+    <string name="error_congestion">This device does not support the chosen congestion control.</string>
+    <string name="error_unexpected">iperf3 ended unexpectedly.</string>
+    <string name="app_blocked_title">This app is kept offline</string>
+    <string name="app_blocked_explanation">Your device does not let this app use the network, so no server can be reached. Allow network access for it in the settings, under mobile data and Wi-Fi.</string>
+    <string name="permission_title">Local network access is off</string>
+    <string name="permission_explanation">This server is on your local network, which Android keeps apps away from until you allow it. Turn on “Nearby devices” for this app to test it.</string>
+    <string name="open_settings">Open settings</string>
+
+    <!-- Saved servers -->
+    <string name="add_server">Add server</string>
+    <string name="edit_server">Edit server</string>
+    <string name="server_name">Name</string>
+    <string name="server_name_help">Optional</string>
+    <string name="no_servers">Save the servers you use often to pick them from here.</string>
+    <string name="favorite">Favourite</string>
+
+    <!-- History -->
+    <string name="history_title">History</string>
+    <string name="history_empty_title">No tests yet</string>
+    <string name="history_empty_text">Results show up here once you have run a test.</string>
+    <string name="result_deleted">Result deleted</string>
+    <string name="undo">Undo</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="dynamic_color">Wallpaper colours</string>
+    <string name="dynamic_color_summary">Take the colours from your wallpaper</string>
+    <string name="pure_black">Pure black</string>
+    <string name="pure_black_summary">Black background in the dark theme</string>
+    <string name="animated_background">Moving background</string>
+    <string name="animated_background_summary">Pauses during a test</string>
+    <string name="measurements">Measurements</string>
+    <string name="speed_unit">Speed unit</string>
+    <string name="unit_bits">Mbit/s</string>
+    <string name="unit_bytes">MB/s</string>
+    <string name="about">About</string>
+    <string name="version">Version</string>
+    <string name="licences">Open source licences</string>
+    <string name="licences_summary">iperf3 and the libraries in this app</string>
+    <string name="licences_apache">Licensed under the Apache License, version 2.0:</string>
+</resources>

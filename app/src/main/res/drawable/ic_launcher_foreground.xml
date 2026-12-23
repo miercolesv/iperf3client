@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The dial of a gauge, open at the bottom -->
+    <path
+        android:pathData="M39.15,71.85 A21,21 0 1 1 68.85,71.85"
+        android:strokeWidth="6"
+        android:strokeColor="#4DFFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M39.15,71.85 A21,21 0 0 1 61.18,37.27"
+        android:strokeWidth="6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Its needle -->
+    <path
+        android:pathData="M54,57 L62.5,45.5"
+        android:strokeWidth="5"
+        android:strokeColor="#FF8BF0DF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FF8BF0DF"
+        android:pathData="M54,57m-4.5,0a4.5,4.5 0 1 1 9,0a4.5,4.5 0 1 1 -9,0" />
+</vector>
