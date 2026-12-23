@@ -1,6 +1,8 @@
 package com.coding.iperf3client.ui.components
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -27,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -54,6 +57,12 @@ import com.coding.iperf3client.ui.theme.directionColors
 import com.coding.iperf3client.ui.theme.tabularNumbers
 import kotlin.math.abs
 
+/** A little longer than the half second between two reports, so that a late one does not cause a halt. */
+private const val GLIDE_MILLIS = 650
+private val CurveDetail = 2.dp
+private val WaveLength = 44.dp
+private val WaveHeight = 5.dp
+
 /** One line of a chart. */
 private class Series(val label: String, val color: Color, val rateOf: (IntervalSample) -> Rate?)
 
@@ -71,6 +80,8 @@ private fun seriesOf(samples: List<IntervalSample>): List<Series> {
  *
  * @param samples Without the warm-up, whose clock overlaps with that of the test itself.
  * @param durationSeconds Length of the time axis, which stands still while a test fills it up.
+ * @param isWaving Whether the lines roll along as waves, to show that a test is under way. They
+ *   settle into their exact course once it is not.
  */
 @Composable
 fun ThroughputChart(
@@ -78,6 +89,7 @@ fun ThroughputChart(
     durationSeconds: Double,
     speedUnit: SpeedUnit,
     modifier: Modifier = Modifier,
+    isWaving: Boolean = false,
 ) {
     val series = seriesOf(samples)
     val bitsPerDisplayUnit = if (speedUnit == SpeedUnit.BytesPerSecond) 8 else 1
@@ -85,9 +97,17 @@ fun ThroughputChart(
     val ticks = axisTicks(peak / bitsPerDisplayUnit).map { it * bitsPerDisplayUnit }
     val top by animateFloatAsState(
         ticks.last().toFloat(),
-        MaterialTheme.motionScheme.defaultEffectsSpec(),
+        MaterialTheme.motionScheme.slowEffectsSpec(),
         label = "axis top",
     )
+    // Glides along one report behind, as the curve up to a point is only final once the next is known
+    val newestShown = if (isWaving && samples.size > 1) samples[samples.size - 2] else samples.lastOrNull()
+    val shownSeconds by animateFloatAsState(
+        newestShown?.endSeconds?.toFloat() ?: 0f,
+        tween(GLIDE_MILLIS, easing = LinearEasing),
+        label = "shown",
+    )
+    val wave = rememberWave(isWaving)
     var touched by remember { mutableStateOf<Int?>(null) }
     val touchedSample = touched?.let(samples::getOrNull)
 
@@ -138,7 +158,8 @@ fun ThroughputChart(
             }
             series.forEach { line ->
                 val points = samples.mapNotNull { sample -> line.rateOf(sample)?.let { position(sample, it) } }
-                drawSeries(points, line.color, plot, surface)
+                val shown = points.curved(CurveDetail.toPx()).upTo((shownSeconds / timeAxis * plot.width).toFloat())
+                drawSeries(shown, line.color, plot, surface, wave)
             }
             touchedSample?.let { sample ->
                 val x = (sample.endSeconds / timeAxis * plot.width).toFloat()
@@ -183,12 +204,27 @@ private fun ChartHeader(series: List<Series>, touched: IntervalSample?, speedUni
     }
 }
 
-private fun DrawScope.drawSeries(points: List<Offset>, color: Color, plot: Size, surface: Color) {
+/** The line through these points as far as [x], ending in between two of them if need be. */
+private fun List<Offset>.upTo(x: Float): List<Offset> {
+    val next = indexOfFirst { it.x > x }
+    if (next < 0) return this
+    if (next == 0) return take(1)
+    val from = this[next - 1]
+    return take(next) + lerp(from, this[next], (x - from.x) / (this[next].x - from.x))
+}
+
+private fun DrawScope.drawSeries(points: List<Offset>, color: Color, plot: Size, surface: Color, wave: Wave? = null) {
     if (points.isEmpty()) return
     if (points.size > 1) {
+        val strength = wave?.strength ?: 0f
+        val course = if (wave != null && strength > 0f) {
+            points.waving(WaveLength.toPx(), WaveHeight.toPx() * strength, wave.phase, floor = plot.height)
+        } else {
+            points
+        }
         val line = Path().apply {
-            moveTo(points.first().x, points.first().y)
-            points.drop(1).forEach { lineTo(it.x, it.y) }
+            moveTo(course.first().x, course.first().y)
+            course.drop(1).forEach { lineTo(it.x, it.y) }
         }
         val area = Path().apply {
             addPath(line)
@@ -197,7 +233,7 @@ private fun DrawScope.drawSeries(points: List<Offset>, color: Color, plot: Size,
             close()
         }
         drawPath(area, color.copy(alpha = 0.12f))
-        drawPath(line, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(line, color, style = Stroke((2 + strength).dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
     drawMarker(points.last(), color, surface)
 }
@@ -249,7 +285,7 @@ fun Sparkline(samples: List<IntervalSample>, modifier: Modifier = Modifier) {
                     )
                 }
             }
-            drawSeries(points, line.color, plot, surface)
+            drawSeries(points.curved(CurveDetail.toPx()), line.color, plot, surface)
         }
     }
 }

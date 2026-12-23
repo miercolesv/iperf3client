@@ -300,7 +300,7 @@ private fun RunningTest(state: SessionState.Active, speedUnit: SpeedUnit, sideBy
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMedium)) {
                 RunningHeader(state.config)
-                RunningChart(state.config, samples, speedUnit)
+                RunningChart(state, samples, speedUnit)
             }
         }
     } else {
@@ -308,7 +308,7 @@ private fun RunningTest(state: SessionState.Active, speedUnit: SpeedUnit, sideBy
         Box(Modifier.fillMaxWidth().padding(vertical = Dimens.SpaceLarge), contentAlignment = Alignment.Center) {
             RunningGauge(state, samples, speedUnit, diameter = 280.dp)
         }
-        RunningChart(state.config, samples, speedUnit)
+        RunningChart(state, samples, speedUnit)
     }
 }
 
@@ -331,16 +331,20 @@ private fun RunningGauge(state: SessionState.Active, samples: List<IntervalSampl
         progress = (elapsed / state.config.durationSeconds).toFloat(),
         speedUnit = speedUnit,
         status = statusText(state, elapsed),
-        isMeasuring = state.phase == SessionState.Phase.Running,
         diameter = diameter,
     )
 }
 
 @Composable
-private fun RunningChart(config: TestConfig, samples: List<IntervalSample>, speedUnit: SpeedUnit) {
+private fun RunningChart(state: SessionState.Active, samples: List<IntervalSample>, speedUnit: SpeedUnit) {
     if (samples.isNotEmpty()) {
         GlassCard {
-            ThroughputChart(samples, config.durationSeconds.toDouble(), speedUnit)
+            ThroughputChart(
+                samples = samples,
+                durationSeconds = state.config.durationSeconds.toDouble(),
+                speedUnit = speedUnit,
+                isWaving = state.phase == SessionState.Phase.Running,
+            )
             StatGrid(runningStats(samples, speedUnit))
         }
     }
