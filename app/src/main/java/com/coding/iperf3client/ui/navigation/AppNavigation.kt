@@ -163,8 +163,8 @@ fun AppNavigation(settings: Settings, viewModels: AppViewModels) {
             draft = viewModels.test.form.let {
                 SavedServer(name = "", host = it.host.trim(), port = it.port.toIntOrNull() ?: TestConfig.DEFAULT_PORT)
             },
-            onPick = {
-                viewModels.test.edit(viewModels.test.form.copy(host = it.host, port = it.port.toString()))
+            onPick = { host, port ->
+                viewModels.test.edit(viewModels.test.form.copy(host = host, port = port.toString()))
                 areServersOpen = false
             },
             onDismiss = { areServersOpen = false },

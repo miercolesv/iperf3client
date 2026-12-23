@@ -37,26 +37,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.coding.iperf3client.R
+import com.coding.iperf3client.data.PublicServer
 import com.coding.iperf3client.data.SavedServer
 import com.coding.iperf3client.ui.test.FormField
 import com.coding.iperf3client.ui.test.HostAndPortFields
 import com.coding.iperf3client.ui.test.TestForm
 import com.coding.iperf3client.ui.theme.Dimens
 
-/** The saved servers, to pick one from or to edit. */
+/** The saved servers, to pick one from or to edit, and public ones for a start. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServersSheet(
     viewModel: ServersViewModel,
     /** What a new server starts out with, so the one being typed in can be saved right away. */
     draft: SavedServer,
-    onPick: (SavedServer) -> Unit,
+    onPick: (host: String, port: Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val servers by viewModel.savedServers.collectAsStateWithLifecycle()
@@ -80,11 +83,12 @@ fun ServersSheet(
                 if (server == null) {
                     ServerList(
                         servers = servers.orEmpty(),
-                        onPick = onPick,
+                        onPick = { onPick(it.host, it.port) },
                         onEdit = { edited = it },
                         onToggleFavorite = { viewModel.save(it.copy(isFavorite = !it.isFavorite)) },
                         onAdd = { edited = draft },
                     )
+                    PublicServerList(onPick = { onPick(it.host, it.ports.random()) })
                 } else {
                     ServerEditor(
                         server = server,
@@ -139,6 +143,48 @@ private fun ServerList(
     }
 }
 
+@Composable
+private fun PublicServerList(onPick: (PublicServer) -> Unit) {
+    Column(Modifier.padding(top = Dimens.SpaceMedium)) {
+        Text(
+            text = stringResource(R.string.public_servers),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLargeEmphasized,
+        )
+        Text(
+            text = stringResource(R.string.public_servers_help),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val servers = PublicServer.all
+        servers.forEachIndexed { index, server ->
+            Surface(shape = listItemShape(index, servers.size), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                ServerLabel(
+                    title = server.location,
+                    details = "${server.operator} · ${server.host}",
+                    modifier = Modifier.fillMaxWidth().clickable { onPick(server) }.padding(end = Dimens.SpaceLarge),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServerLabel(title: String, details: String, modifier: Modifier = Modifier) {
+    Column(modifier.padding(start = Dimens.SpaceLarge, top = Dimens.SpaceMedium, bottom = Dimens.SpaceMedium)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            text = details,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /** Rounded on the outside of the list and nearly square between its items. */
 private fun listItemShape(index: Int, count: Int): RoundedCornerShape {
     val outer = 20.dp
@@ -158,16 +204,7 @@ private fun ServerRow(
 ) {
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
         Row(Modifier.clickable(onClick = onPick), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(start = Dimens.SpaceLarge, top = Dimens.SpaceMedium, bottom = Dimens.SpaceMedium)) {
-                Text(server.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    text = "${server.host} · ${server.port}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            ServerLabel(server.name, "${server.host} · ${server.port}", Modifier.weight(1f))
             IconToggleButton(server.isFavorite, onCheckedChange = { onToggleFavorite() }) {
                 Icon(
                     painterResource(if (server.isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star),

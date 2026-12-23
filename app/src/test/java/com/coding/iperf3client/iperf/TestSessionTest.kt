@@ -165,6 +165,26 @@ class TestSessionTest {
     }
 
     @Test
+    fun `server still busy with the first direction is given time`() = runTest {
+        val upload = FakeTest()
+        val busy = FakeTest().apply {
+            send(IperfEvent.Failed(IperfError.ServerBusy), IperfEvent.Finished(null))
+            end()
+        }
+        val runs = ArrayDeque(listOf(test, busy, upload))
+        val session = session { runs.removeFirst() }
+        session.start(both)
+        test.send(IperfEvent.Started, IperfEvent.Interval(sample), IperfEvent.Finished(summary))
+        test.end()
+        upload.send(IperfEvent.Started, IperfEvent.Interval(uploadSample), IperfEvent.Finished(uploadSummary))
+        upload.end()
+        advanceTimeBy(5.seconds)
+
+        val result = (session.state.value as SessionState.Completed).result
+        assertEquals(TestSummary(summary.download, uploadSummary.upload), result.summary)
+    }
+
+    @Test
     fun `stopping the first direction skips the second`() = runTest {
         var runs = 0
         val session = session { runs++; test }

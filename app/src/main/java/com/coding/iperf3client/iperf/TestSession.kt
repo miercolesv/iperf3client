@@ -86,7 +86,13 @@ class TestSession(
             if (index > 0 && !isStopping) delay(TURN_PAUSE)
             if (isStopping) return@forEachIndexed
 
-            val outcome = run(turn, startSeconds = measuredSeconds())
+            var outcome = run(turn, startSeconds = measuredSeconds())
+            // After the first turn it is most likely our own last one that keeps the server busy
+            var retries = if (index > 0) BUSY_RETRIES else 0
+            while (outcome.error == IperfError.ServerBusy && retries-- > 0 && !isStopping) {
+                delay(BUSY_PAUSE)
+                if (!isStopping) outcome = run(turn, startSeconds = measuredSeconds())
+            }
             val turnSummary = outcome.summary
             if (!isStopping) {
                 outcome.error?.let { return SessionState.Failed(config, it) }
@@ -179,5 +185,7 @@ class TestSession(
 
         /** For the server to get ready for the next turn. */
         val TURN_PAUSE = 500.milliseconds
+        val BUSY_PAUSE = 1500.milliseconds
+        const val BUSY_RETRIES = 3
     }
 }

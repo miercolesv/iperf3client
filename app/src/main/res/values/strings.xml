@@ -100,6 +100,8 @@
     <string name="server_name">Name</string>
     <string name="server_name_help">Optional</string>
     <string name="no_servers">Save the servers you use often to pick them from here.</string>
+    <string name="public_servers">Public servers</string>
+    <string name="public_servers_help">Shared with everyone. If one is busy, pick it again to try another port.</string>
     <string name="favorite">Favourite</string>
 
     <!-- History -->
